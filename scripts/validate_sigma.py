@@ -1,23 +1,72 @@
 import glob
-import os
 import sys
+import uuid
 import yaml
 
-REQUIRED = ["id", "title", "status", "level", "logsource", "detection"]
+ALLOWED_LEVELS = {"informational", "low", "medium", "high", "critical"}
+REQUIRED_TOP_KEYS = {"id", "status", "level", "metadata", "tags", "logsource", "detection"}
 
-errors = []
-for path in glob.glob("rules/**/*.yml", recursive=True):
-    with open(path) as f:
-        data = yaml.safe_load(f)
-    if not isinstance(data, dict):
-        errors.append(f"{path}: not a mapping")
-        continue
-    for key in REQUIRED:
-        if key not in data and key not in (data.get("metadata") or {}):
-            errors.append(f"{path}: missing {key}")
+def validate_file(path: str) -> list[str]:
+    errors = []
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+    except Exception as exc:
+        return [f"YAML parse error: {exc}"]
 
-if errors:
-    for e in errors:
-        print(e)
-    sys.exit(1)
-print("All sigma rules valid")
+    if not isinstance(doc, dict):
+        return ["File does not parse into a valid YAML dictionary."]
+
+    missing = REQUIRED_TOP_KEYS - set(doc.keys())
+    if missing:
+        errors.append(f"Missing required top-level keys: {sorted(missing)}")
+
+    # Validate UUID
+    rule_id = str(doc.get("id", ""))
+    try:
+        uuid.UUID(rule_id)
+    except ValueError:
+        errors.append(f"Invalid UUID in 'id': '{rule_id}'")
+
+    # Validate severity level
+    level = str(doc.get("level", "")).lower()
+    if level not in ALLOWED_LEVELS:
+        errors.append(f"Invalid level '{level}'. Must be one of {sorted(ALLOWED_LEVELS)}")
+
+    # Validate Wazuh 5.0 metadata wrapper
+    metadata = doc.get("metadata")
+    if not isinstance(metadata, dict) or not metadata.get("title"):
+        errors.append("Missing 'metadata.title' required for Wazuh 5.0 rules.")
+
+    # Validate logsource & detection
+    logsource = doc.get("logsource")
+    if not isinstance(logsource, dict) or not logsource.get("product"):
+        errors.append("Missing 'logsource.product'.")
+
+    detection = doc.get("detection")
+    if not isinstance(detection, dict) or "condition" not in detection:
+        errors.append("Missing 'detection.condition'.")
+
+    return errors
+
+def main() -> int:
+    rule_files = sorted(glob.glob("rules/**/*.yml", recursive=True) + glob.glob("rules/**/*.yaml", recursive=True))
+    if not rule_files:
+        print("No Sigma rule files found under rules/.")
+        return 1
+
+    failed = False
+    for path in rule_files:
+        errs = validate_file(path)
+        if errs:
+            failed = True
+            print(f"[FAIL] {path}")
+            for err in errs:
+                print(f"   - {err}")
+        else:
+            print(f"[PASS] {path}")
+
+    return 1 if failed else 0
+
+if __name__ == "__main__":
+    sys.exit(main())

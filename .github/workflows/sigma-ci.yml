@@ -1,18 +1,33 @@
-name: Sigma CI
+name: Validate Wazuh 5.0 Sigma Rules
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
+    paths:
+      - 'rules/**'
+      - 'scripts/validate_sigma.py'
+      - '.github/workflows/sigma-ci.yml'
   pull_request:
+    paths:
+      - 'rules/**'
 
 jobs:
-  validate:
+  lint-and-validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
-      - run: pip install pyyaml yamllint
-      - run: yamllint .
-      - run: python scripts/validate_sigma.py
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install yamllint pyyaml
+
+      - name: Run yamllint on Sigma rules
+        run: yamllint -c .yamllint.yml rules/
+
+      - name: Validate Wazuh 5.0 Sigma schema
+        run: python scripts/validate_sigma.py
