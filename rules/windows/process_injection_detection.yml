@@ -22,14 +22,14 @@ detection:
             - '\svchost.exe'
             - '\spoolsv.exe'
     selection_suspicious_dll:
-        dll.name|contains:
+        dll.path|contains:
             - '\Users\'
             - '\Temp\'
             - '\AppData\'
             - '\ProgramData\'
             - '\WindowsCoreDeviceInfo.dll'
     filter_legitimate_dlls:
-        dll.name|startswith:
+        dll.path|startswith:
             - 'C:\Program Files\'
             - 'C:\Program Files (x86)\'
     condition: selection_event and selection_target and selection_suspicious_dll and not filter_legitimate_dlls
