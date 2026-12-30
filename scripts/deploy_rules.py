@@ -108,9 +108,17 @@ class ContentManager:
             {"query": {"term": {"metadata.title.keyword": title}}, "size": 1},
             {"query": {"match_phrase": {"metadata.title": title}}, "size": 1},
         ]
+        try:
+            req = urllib.request.Request(f"{self.base_url}/_cat/indices?format=json", method="GET", headers={"Authorization": _authorization()})
+            with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
+                idxs = _parse_json(resp.read().decode())
+            names = [i.get("index") for i in idxs if isinstance(i, dict)]
+            print(f"find_existing_rule: all_indices={names}", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            print(f"find_existing_rule: cat indices failed: {exc}", file=sys.stderr)
         for query in queries:
             request = urllib.request.Request(
-                f"{self.base_url}/*/_search",
+                f"{self.base_url}/*wazuh*rule*/_search",
                 data=json.dumps(query).encode(),
                 method="POST",
                 headers={
@@ -127,6 +135,7 @@ class ContentManager:
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")
                 data = _parse_json(detail)
+                print(f"find_existing_rule: HTTP {exc.code} for {query}: {detail}", file=sys.stderr)
                 continue
             except urllib.error.URLError:
                 return None
@@ -141,6 +150,7 @@ class ContentManager:
                 total = data.get("hits", {}).get("total", {})
                 if isinstance(total, dict):
                     total = total.get("value", 0)
+            print(f"find_existing_rule: query={query} total={total} hits={len(hits)}", file=sys.stderr)
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
