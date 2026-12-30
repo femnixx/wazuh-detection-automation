@@ -1,3 +1,19 @@
 {
-  "rules": {}
+  "rules": {
+    "rules/windows/certutil_download.yml": {
+      "id": null,
+      "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
+      "sha256": "81705ce4cca9c9c65a72fb67c0d72baac99734e67bd8b412f481503ec201a44a"
+    },
+    "rules/windows/lsass_comsvcs_minidump.yml": {
+      "id": null,
+      "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
+      "sha256": "165d486ed1c0cab6f027c48ec656273f15073c67885b9f0cd106ec35dd14c4db"
+    },
+    "rules/windows/process_injection_detection.yml": {
+      "id": null,
+      "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
+      "sha256": "30a2e16919bd82b4fca4d24ac1605f0797d363c39ec5272fe2f370ec9b2b7a1e"
+    }
+  }
 }
