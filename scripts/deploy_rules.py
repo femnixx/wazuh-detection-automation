@@ -125,8 +125,10 @@ class ContentManager:
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")
                 data = _parse_json(detail)
+                print(f"find_existing_rule HTTP {exc.code}: {detail}", file=sys.stderr)
                 continue
-            except urllib.error.URLError:
+            except urllib.error.URLError as exc:
+                print(f"find_existing_rule URLError: {exc}", file=sys.stderr)
                 return None
             hits = []
             if isinstance(data, dict):
@@ -138,6 +140,7 @@ class ContentManager:
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
+            print(f"find_existing_rule: no hits for {title!r}: {data}", file=sys.stderr)
         return None
 
     def call(
