@@ -23,10 +23,10 @@ detection:
             - '\explorer.exe'
             - '\svchost.exe'
             - '\spoolsv.exe'
-    selection_unsigned: 
+    selection_unsigned:
         dll.code_signature.valid: false
-    filter_legitimate_dlls: 
-        dll.path|startswith: 
+    filter_legitimate_dlls:
+        dll.path|startswith:
             - 'C:\Program Files\'
             - 'C:\Program Files (x86)\'
     condition: selection_target and selection_event and selection_unsigned and not filter_legitimate_dlls
