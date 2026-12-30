@@ -13,26 +13,18 @@ logsource:
     product: custom-windows-sysmon
     category: create_remote_thread
 detection:
+    selection_event:
+        event.dataset: 'sysmon'
+        event.code: '7'
     selection_target:
-        TargetImage|endswith:
+        process.executable|endswith:
             - '\lsass.exe'
             - '\notepad.exe'
             - '\explorer.exe'
             - '\svchost.exe'
             - '\spoolsv.exe'
-    selection_function:
-        StartFunction|contains:
-            - 'LoadLibraryA'
-            - 'LoadLibraryW'
-            - 'LoadLibraryExA'
-            - 'LoadLibraryExW'
-            - 'LdrLoadDll'
-    filter_main_windows:
-        SourceImage|:
-            - 'C:\Windows\System32\csrss.exe'
-            - 'C:\Windows\System32\wininit.exe'
-            - 'C:\Windows\System32\services.exe'
-            - 'C:\Windows\System32\svchost.exe'
-    condition: selection_target and selection_function and not filter_main_windows
+    selection_unsigned: 
+        dll.code_signature.valid: false
+    condition: selection_target and selection_event and selection_unsigned
 falsepositives:
     - Legitimate administrative tools, accessibility software, and/or endpoint security agents injecting DLLs into user processes.
