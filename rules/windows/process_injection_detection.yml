@@ -10,7 +10,7 @@ tags:
     - attack.process_injection
     - attack.defense_evasion
 logsource:
-    product: windows
+    product: custom-windows-sysmon
     category: create_remote_thread
 detection:
     selection_target:
