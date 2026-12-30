@@ -14,24 +14,6 @@ logsource:
 detection:
     selection_event:
         event.code: '7'
-    selection_target:
-        process.executable|endswith:
-            - '\lsass.exe'
-            - '\notepad.exe'
-            - '\explorer.exe'
-            - '\svchost.exe'
-            - '\spoolsv.exe'
-    selection_suspicious_dll:
-        dll.path|contains:
-            - '\Users\'
-            - '\Temp\'
-            - '\AppData\'
-            - '\ProgramData\'
-            - '\WindowsCoreDeviceInfo.dll'
-    filter_legitimate_dlls:
-        dll.path|startswith:
-            - 'C:\Program Files\'
-            - 'C:\Program Files (x86)\'
-    condition: selection_event and selection_target and selection_suspicious_dll and not filter_legitimate_dlls
+    condition: selection_event 
 falsepositives:
     - Legitimate applications or updaters loading DLLs from AppData or ProgramData directories.
