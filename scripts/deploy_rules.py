@@ -108,6 +108,15 @@ class ContentManager:
             {"query": {"term": {"metadata.title.keyword": title}}, "size": 1},
             {"query": {"match_phrase": {"metadata.title": title}}, "size": 1},
         ]
+        # Debug: list indices
+        try:
+            req = urllib.request.Request(f"{self.base_url}/_cat/indices?format=json", method="GET", headers={"Authorization": _authorization()})
+            with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
+                idxs = _parse_json(resp.read().decode())
+            names = [i.get("index") for i in idxs if isinstance(i, dict)]
+            print(f"find_existing_rule: indices={[n for n in names if 'rule' in str(n).lower() or 'draft' in str(n).lower()]}", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            print(f"find_existing_rule: cat indices failed: {exc}", file=sys.stderr)
         for query in queries:
             request = urllib.request.Request(
                 f"{self.base_url}/*wazuh*rule*/_search",
@@ -127,6 +136,7 @@ class ContentManager:
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")
                 data = _parse_json(detail)
+                print(f"find_existing_rule: HTTP {exc.code} for {query}: {detail}", file=sys.stderr)
                 continue
             except urllib.error.URLError:
                 return None
