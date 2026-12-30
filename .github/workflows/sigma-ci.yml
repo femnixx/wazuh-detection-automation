@@ -71,10 +71,11 @@ jobs:
 
       - name: Deploy rules to Wazuh 5.0
         env:
-          WAZUH_INDEXER_URL: ${{ secrets.WAZUH_API_URL }}
-          WAZUH_INTEGRATION_USER: ${{ secrets.WAZUH_API_USER }}
-          WAZUH_INTEGRATION_PASSWORD: ${{ secrets.WAZUH_API_PASSWORD }}
-          WAZUH_INTEGRATIONS: ${{ secrets.WAZUH_INTEGRATIONS }}
+          WAZUH_INDEXER_URL: ${{ secrets.WAZUH_INDEXER_URL }}
+          WAZUH_INTEGRATION_USER: ${{ secrets.WAZUH_INTEGRATION_USER }}
+          WAZUH_INTEGRATION_PASSWORD: ${{ secrets.WAZUH_INTEGRATION_PASSWORD }}
+          WAZUH_INTEGRATION_id: ${{ secrets.WAZUH_INTEGRATION_ID }}
+          WAZUH_INDEXER_INSECURE: ${{ secrets.WAZUH_INDEXER_INSECURE }}
         run: python scripts/deploy_rules.py --promote
 
       - name: Commit rule state
