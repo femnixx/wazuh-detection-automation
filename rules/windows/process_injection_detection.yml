@@ -16,4 +16,4 @@ detection:
         event.code: '7'
     condition: selection_event
 falsepositives:
-    - Legitimate applications or updaters loading DLLs from AppData or ProgramData directories.
+    - Legitimate applications oand/or updaters loading DLLs from AppData or ProgramData directories.
