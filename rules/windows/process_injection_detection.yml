@@ -1,0 +1,39 @@
+id: 
+status: experimental
+level: high
+metadata:
+    title: Process injection detection 
+    author: femnixx
+    description: Detects process injection instances using createremotethread
+tags: 
+    - attack.t1055.001
+    - attack.process_injection
+    - attack.defense_evasion
+logsource: 
+    - product: windows
+    - category: create_remote_thred
+detection: 
+    selection_target: 
+        TargetImage|endswith:
+            - '\lsass.exe'
+            - '\notepad.exe'
+            - '\explorer.exe'
+            - '\svchost.exe'
+            - '\spoolsv.exe'
+    selection_function: 
+        StartFunction|contains: 
+            - 'LoadLibraryA'
+            - 'LoadLibraryW'
+            - 'LoadLibraryExA'
+            - 'LoadLibraryExW'
+            - 'LdrLoadDll'
+    filter_main_windows:
+        SourceImage|:
+            - 'C:\Windows\System32\csrss.exe'
+            - 'C:\Windows\System32\wininit.exe'
+            - 'C:\Windows\System32\services.exe'
+            - 'C:\Windows\System32\svchost.exe'
+    condition: selection_target and selection_function and not filter_main_windows
+falsepositives: 
+    - Legitimate administrative tools, accessibility software, or endpoint security agetns injecting DLLs into user processes.
+    
