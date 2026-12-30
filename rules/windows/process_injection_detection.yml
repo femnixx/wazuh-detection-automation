@@ -29,6 +29,6 @@ detection:
         dll.path|startswith: 
             - 'C:\Program Files\'
             - 'C:\Program Files (x86)\'
-    condition: selection_target and selection_event and selection_unsigned
+    condition: selection_target and selection_event and selection_unsigned and not filter_legitimate_dlls
 falsepositives:
     - Legitimate administrative tools, accessibility software, and/or endpoint security agents injecting DLLs into user processes.
