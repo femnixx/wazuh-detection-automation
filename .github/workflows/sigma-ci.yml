@@ -1,19 +1,23 @@
-name: Validate Wazuh 5.0 Sigma Rules
+name: Validate and Deploy Wazuh 5.0 Sigma Rules
 
 on:
   push:
     branches: [ main ]
     paths:
       - 'rules/**'
-      - 'scripts/validate_sigma.py'
-      - '.github/workflows/sigma-ci.yml'
+      - 'scripts/**'
       - 'requirements.txt'
+      - 'wazuh-integrations.json'
+      - '.github/workflows/sigma-ci.yml'
   pull_request:
     paths:
       - 'rules/**'
 
+permissions:
+  contents: write
+
 jobs:
-  lint-and-validate:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -25,10 +29,65 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install --only-binary :all: -r requirements.txt
+        run: "pip install --only-binary :all: -r requirements.txt"
 
       - name: Run yamllint on Sigma rules
         run: yamllint -c .yamllint.yml rules/
 
       - name: Validate Wazuh 5.0 Sigma schema
         run: python scripts/validate_sigma.py
+
+  deploy:
+    name: Deploy validated rules to Wazuh 5.0
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: "pip install --only-binary :all: -r requirements.txt"
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          tags: tag:ci
+
+      - name: Write CA bundle
+        run: |
+          if [ -n "$WAZUH_INDEXER_CA_BUNDLE" ]; then
+            printf '%s' "$WAZUH_INDEXER_CA_BUNDLE" > "$RUNNER_TEMP/ca-bundle.crt"
+            echo "WAZUH_INDEXER_CA_BUNDLE=$RUNNER_TEMP/ca-bundle.crt" >> "$GITHUB_ENV"
+          fi
+        env:
+          WAZUH_INDEXER_CA_BUNDLE: ${{ secrets.WAZUH_INDEXER_CA_BUNDLE }}
+
+      - name: Deploy rules to Wazuh 5.0
+        env:
+          WAZUH_INDEXER_URL: ${{ secrets.WAZUH_INDEXER_URL }}
+          WAZUH_INTEGRATION_USER: ${{ secrets.WAZUH_INTEGRATION_USER }}
+          WAZUH_INTEGRATION_PASSWORD: ${{ secrets.WAZUH_INTEGRATION_PASSWORD }}
+          WAZUH_INTEGRATIONS: ${{ secrets.WAZUH_INTEGRATIONS }}
+        run: python scripts/deploy_rules.py --promote
+
+      - name: Commit rule state
+        if: always()
+        run: |
+          if [ ! -f wazuh-rule-state.json ]; then
+            exit 0
+          fi
+          git add wazuh-rule-state.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update wazuh rule state"
+          git push
