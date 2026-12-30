@@ -360,6 +360,22 @@ def main() -> int:
 
     client = ContentManager(base_url, dry_run=args.dry_run)
     state = _load_state()
+
+    # Optionally force-delete specific remote rule ids before deploying, so
+    # stale copies (e.g. rules adopted without a tracked id) are removed.
+    for raw_id in os.environ.get("WAZUH_DELETE_RULE_IDS", "").split(","):
+        forced_id = raw_id.strip()
+        if not forced_id:
+            continue
+        if args.dry_run:
+            print(f"would   delete (forced) {forced_id}")
+            continue
+        status, body = client.call("DELETE", f"/rules/{forced_id}")
+        if status in (200, 202, 204, 404):
+            print(f"delete  (forced) {forced_id} -> HTTP {status}")
+        else:
+            print(f"WARN    forced delete {forced_id} -> HTTP {status}: {body}", file=sys.stderr)
+
     rule_paths = sorted(
         path
         for path in RULES_DIR.rglob("*")

@@ -76,6 +76,7 @@ jobs:
           WAZUH_INTEGRATION_PASSWORD: ${{ secrets.WAZUH_INTEGRATION_PASSWORD }}
           WAZUH_INTEGRATION_ID: ${{ secrets.WAZUH_INTEGRATION_ID }}
           WAZUH_INDEXER_INSECURE: ${{ secrets.WAZUH_INDEXER_INSECURE }}
+          WAZUH_DELETE_RULE_IDS: "4c9a2e10-8b3d-4f7a-9e1c-2d5b8a7f0e14"
         run: python scripts/deploy_rules.py --promote
 
       - name: Commit rule state
