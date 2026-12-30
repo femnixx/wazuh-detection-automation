@@ -466,7 +466,7 @@ def main() -> int:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
                             raise ApiError(
-                                f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
+                                f"POST /rules -> HTTP 409: {body}; could not recover existing rule for {rel}"
                             )
                         rule_id, remote_source = recovered
                         if not rule_id:
@@ -522,7 +522,7 @@ def main() -> int:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
                             raise ApiError(
-                                f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
+                                f"POST /rules -> HTTP 409: {body}; could not recover existing rule for {rel}"
                             )
                         rule_id, remote_source = recovered
                         if not rule_id:
