@@ -59,6 +59,25 @@ class ApiError(RuntimeError):
     pass
 
 
+class _RuleHit(tuple):
+    """A (id, source) pair that also supports dict-style access."""
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            if key == "_id":
+                return self[0]
+            if key == "_source":
+                return self[1]
+            raise KeyError(key)
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+
 def _ssl_context() -> ssl.SSLContext | None:
     ca_bundle = os.environ.get("WAZUH_INDEXER_CA_BUNDLE")
     if ca_bundle:
@@ -80,6 +99,46 @@ class ContentManager:
         self.base_url = base_url.rstrip("/")
         self.dry_run = dry_run
         self.ssl_context = _ssl_context()
+
+    def find_existing_rule(self, title: str):
+        """Look up an already-deployed rule by metadata.title via the indexer."""
+        queries = [
+            {"query": {"term": {"metadata.title.keyword": title}}, "size": 1},
+            {"query": {"match_phrase": {"metadata.title": title}}, "size": 1},
+        ]
+        for query in queries:
+            request = urllib.request.Request(
+                f"{self.base_url}/*wazuh*rule*/_search",
+                data=json.dumps(query).encode(),
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": _authorization(),
+                },
+            )
+            try:
+                with urllib.request.urlopen(
+                    request, timeout=30, context=self.ssl_context
+                ) as response:
+                    body = response.read().decode()
+                    data = _parse_json(body)
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode(errors="replace")
+                data = _parse_json(detail)
+                continue
+            except urllib.error.URLError:
+                return None
+            hits = []
+            if isinstance(data, dict):
+                hits = (
+                    data.get("hits", {}).get("hits", [])
+                    if isinstance(data.get("hits"), dict)
+                    else []
+                )
+            if hits:
+                hit = hits[0]
+                return _RuleHit((hit.get("_id"), hit.get("_source")))
+        return None
 
     def call(
         self, method: str, path: str, payload: Any | None = None
@@ -351,6 +410,34 @@ def main() -> int:
                 print(f"update  {rel} -> missing remotely, recreating")
                 status, body = client.call("POST", "/rules", payload)
                 if status not in (200, 201):
+                    if status in (400, 409) and "already exists" in str(body).lower():
+                        recovered = client.find_existing_rule(resource["metadata"]["title"])
+                        if not recovered:
+                            raise ApiError(f"POST /rules -> HTTP {status}: {body}")
+                        rule_id, remote_source = recovered
+                        remote_resource = remote_source
+                        if isinstance(remote_source, dict) and isinstance(remote_source.get("resource"), dict):
+                            remote_resource = remote_source["resource"]
+                        match = (
+                            isinstance(remote_resource, dict)
+                            and remote_resource.get("detection") == resource.get("detection")
+                            and remote_resource.get("level") == resource.get("level")
+                            and remote_resource.get("metadata") == resource.get("metadata")
+                        )
+                        entry = {"id": rule_id, "sha256": digest, "integration": integration}
+                        state["rules"][rel] = entry
+                        if match:
+                            print(f"adopt {rel} -> {rule_id} (unchanged, skipping)")
+                            continue
+                        put_status, put_body = client.call("PUT", f"/rules/{rule_id}", payload)
+                        if put_status not in (200, 201, 204):
+                            raise ApiError(f"PUT /rules/{rule_id} -> HTTP {put_status}: {put_body}")
+                        changed_ids.append(rule_id)
+                        entry["sha256"] = digest
+                        entry["integration"] = integration
+                        state["rules"][rel] = entry
+                        print(f"sync {rel} -> {rule_id} (updated)")
+                        continue
                     raise ApiError(f"POST /rules -> HTTP {status}: {body}")
                 rule_id = _extract_id(body)
                 if not rule_id:
@@ -362,6 +449,34 @@ def main() -> int:
             else:
                 status, body = client.call("POST", "/rules", payload)
                 if status not in (200, 201):
+                    if status in (400, 409) and "already exists" in str(body).lower():
+                        recovered = client.find_existing_rule(resource["metadata"]["title"])
+                        if not recovered:
+                            raise ApiError(f"POST /rules -> HTTP {status}: {body}")
+                        rule_id, remote_source = recovered
+                        remote_resource = remote_source
+                        if isinstance(remote_source, dict) and isinstance(remote_source.get("resource"), dict):
+                            remote_resource = remote_source["resource"]
+                        match = (
+                            isinstance(remote_resource, dict)
+                            and remote_resource.get("detection") == resource.get("detection")
+                            and remote_resource.get("level") == resource.get("level")
+                            and remote_resource.get("metadata") == resource.get("metadata")
+                        )
+                        entry = {"id": rule_id, "sha256": digest, "integration": integration}
+                        state["rules"][rel] = entry
+                        if match:
+                            print(f"adopt {rel} -> {rule_id} (unchanged, skipping)")
+                            continue
+                        put_status, put_body = client.call("PUT", f"/rules/{rule_id}", payload)
+                        if put_status not in (200, 201, 204):
+                            raise ApiError(f"PUT /rules/{rule_id} -> HTTP {put_status}: {put_body}")
+                        changed_ids.append(rule_id)
+                        entry["sha256"] = digest
+                        entry["integration"] = integration
+                        state["rules"][rel] = entry
+                        print(f"sync {rel} -> {rule_id} (updated)")
+                        continue
                     raise ApiError(f"POST /rules -> HTTP {status}: {body}")
                 rule_id = _extract_id(body)
                 if not rule_id:
