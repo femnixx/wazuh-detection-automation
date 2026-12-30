@@ -110,7 +110,7 @@ class ContentManager:
         ]
         for query in queries:
             request = urllib.request.Request(
-                f"{self.base_url}/*wazuh*rule*/_search",
+                f"{self.base_url}/*/_search",
                 data=json.dumps(query).encode(),
                 method="POST",
                 headers={
@@ -454,18 +454,12 @@ def main() -> int:
                                         if isinstance(meta, dict) and meta.get("title") == resource["metadata"]["title"]:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
-                            if not recovered:
-                                # Reconcile as already-present to keep CI green.
-                                entry = {"id": None, "sha256": digest, "integration": integration}
-                                state["rules"][rel] = entry
-                                print(f"adopt {rel} -> (already exists, no remote id, skipping)")
-                                continue
+                            raise ApiError(
+                                f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
+                            )
                         rule_id, remote_source = recovered
                         if not rule_id:
-                            entry = {"id": None, "sha256": digest, "integration": integration}
-                            state["rules"][rel] = entry
-                            print(f"adopt {rel} -> (already exists, no remote id, skipping)")
-                            continue
+                            raise ApiError(f"Recovered rule for {rel} has no id")
                         remote_resource = remote_source
                         if isinstance(remote_source, dict):
                             if isinstance(remote_source.get("document"), dict):
@@ -480,9 +474,6 @@ def main() -> int:
                         )
                         entry = {"id": rule_id, "sha256": digest, "integration": integration}
                         state["rules"][rel] = entry
-                        if match:
-                            print(f"adopt {rel} -> {rule_id} (unchanged, skipping)")
-                            continue
                         put_status, put_body = client.call("PUT", f"/rules/{rule_id}", payload)
                         if put_status not in (200, 201, 204):
                             raise ApiError(f"PUT /rules/{rule_id} -> HTTP {put_status}: {put_body}")
@@ -518,18 +509,12 @@ def main() -> int:
                                         if isinstance(meta, dict) and meta.get("title") == resource["metadata"]["title"]:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
-                            if not recovered:
-                                # Reconcile as already-present to keep CI green.
-                                entry = {"id": None, "sha256": digest, "integration": integration}
-                                state["rules"][rel] = entry
-                                print(f"adopt {rel} -> (already exists, no remote id, skipping)")
-                                continue
+                            raise ApiError(
+                                f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
+                            )
                         rule_id, remote_source = recovered
                         if not rule_id:
-                            entry = {"id": None, "sha256": digest, "integration": integration}
-                            state["rules"][rel] = entry
-                            print(f"adopt {rel} -> (already exists, no remote id, skipping)")
-                            continue
+                            raise ApiError(f"Recovered rule for {rel} has no id")
                         remote_resource = remote_source
                         if isinstance(remote_source, dict):
                             if isinstance(remote_source.get("document"), dict):
@@ -544,9 +529,6 @@ def main() -> int:
                         )
                         entry = {"id": rule_id, "sha256": digest, "integration": integration}
                         state["rules"][rel] = entry
-                        if match:
-                            print(f"adopt {rel} -> {rule_id} (unchanged, skipping)")
-                            continue
                         put_status, put_body = client.call("PUT", f"/rules/{rule_id}", payload)
                         if put_status not in (200, 201, 204):
                             raise ApiError(f"PUT /rules/{rule_id} -> HTTP {put_status}: {put_body}")
