@@ -389,15 +389,22 @@ def main() -> int:
             ).hexdigest()
 
             entry = state["rules"].get(rel)
-            if entry and entry.get("sha256") == digest:
-                print(f"skip    {rel} (unchanged)")
-                continue
 
             if args.dry_run:
-                action = "PUT" if entry and entry.get("id") else "POST"
+                action = "replace (DELETE+POST)"
                 print(f"would   {rel} -> {action} integration={integration}")
                 print(json.dumps(payload, indent=2, sort_keys=True))
                 continue
+
+
+            # Remove the previously deployed rule (if any) so the new rule
+            # always replaces it, regardless of whether the payload changed.
+            if entry and entry.get("id"):
+                status, body = client.call("DELETE", f"/rules/{entry['id']}")
+                if status not in (200, 202, 204, 404):
+                    raise ApiError(f"DELETE /rules/{entry['id']} -> HTTP {status}: {body}")
+                print(f"delete  {rel} -> {entry['id']}")
+            entry = None
 
             if entry and entry.get("id"):
                 status, body = client.call(
