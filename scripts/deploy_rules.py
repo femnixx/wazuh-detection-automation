@@ -454,6 +454,7 @@ def main() -> int:
                         if not recovered:
                             # Fallback: try the Content Manager list endpoint.
                             list_status, list_body = client.call("GET", "/rules")
+                            print(f"find_existing_rule: list /rules -> HTTP {list_status}: {list_body}", file=sys.stderr)
                             if isinstance(list_body, dict):
                                 items = list_body.get("rules", list_body.get("items", []))
                                 if isinstance(items, list):
@@ -509,6 +510,7 @@ def main() -> int:
                         if not recovered:
                             # Fallback: try the Content Manager list endpoint.
                             list_status, list_body = client.call("GET", "/rules")
+                            print(f"find_existing_rule: list /rules -> HTTP {list_status}: {list_body}", file=sys.stderr)
                             if isinstance(list_body, dict):
                                 items = list_body.get("rules", list_body.get("items", []))
                                 if isinstance(items, list):
