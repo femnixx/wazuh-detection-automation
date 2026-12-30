@@ -103,6 +103,8 @@ class ContentManager:
     def find_existing_rule(self, title: str):
         """Look up an already-deployed rule by metadata.title via the indexer."""
         queries = [
+            {"query": {"term": {"document.metadata.title.keyword": title}}, "size": 1},
+            {"query": {"match_phrase": {"document.metadata.title": title}}, "size": 1},
             {"query": {"term": {"metadata.title.keyword": title}}, "size": 1},
             {"query": {"match_phrase": {"metadata.title": title}}, "size": 1},
         ]
@@ -125,10 +127,8 @@ class ContentManager:
             except urllib.error.HTTPError as exc:
                 detail = exc.read().decode(errors="replace")
                 data = _parse_json(detail)
-                print(f"find_existing_rule HTTP {exc.code}: {detail}", file=sys.stderr)
                 continue
-            except urllib.error.URLError as exc:
-                print(f"find_existing_rule URLError: {exc}", file=sys.stderr)
+            except urllib.error.URLError:
                 return None
             hits = []
             if isinstance(data, dict):
@@ -140,20 +140,7 @@ class ContentManager:
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
-            # Fallback: dump a sample document to discover the schema.
-        try:
-            req = urllib.request.Request(
-                f"{self.base_url}/*wazuh*rule*/_search",
-                data=json.dumps({"query": {"match_all": {}}, "size": 1}).encode(),
-                method="POST",
-                headers={"Content-Type": "application/json", "Authorization": _authorization()},
-            )
-            with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
-                sample = _parse_json(resp.read().decode())
-            print(f"find_existing_rule: sample doc: {sample}", file=sys.stderr)
-        except Exception as exc:  # noqa: BLE001
-            print(f"find_existing_rule: sample fetch failed: {exc}", file=sys.stderr)
-        return None
+            return None
 
     def call(
         self, method: str, path: str, payload: Any | None = None
@@ -431,8 +418,11 @@ def main() -> int:
                             raise ApiError(f"POST /rules -> HTTP {status}: {body}")
                         rule_id, remote_source = recovered
                         remote_resource = remote_source
-                        if isinstance(remote_source, dict) and isinstance(remote_source.get("resource"), dict):
-                            remote_resource = remote_source["resource"]
+                        if isinstance(remote_source, dict):
+                            if isinstance(remote_source.get("document"), dict):
+                                remote_resource = remote_source["document"]
+                            elif isinstance(remote_source.get("resource"), dict):
+                                remote_resource = remote_source["resource"]
                         match = (
                             isinstance(remote_resource, dict)
                             and remote_resource.get("detection") == resource.get("detection")
@@ -470,8 +460,11 @@ def main() -> int:
                             raise ApiError(f"POST /rules -> HTTP {status}: {body}")
                         rule_id, remote_source = recovered
                         remote_resource = remote_source
-                        if isinstance(remote_source, dict) and isinstance(remote_source.get("resource"), dict):
-                            remote_resource = remote_source["resource"]
+                        if isinstance(remote_source, dict):
+                            if isinstance(remote_source.get("document"), dict):
+                                remote_resource = remote_source["document"]
+                            elif isinstance(remote_source.get("resource"), dict):
+                                remote_resource = remote_source["resource"]
                         match = (
                             isinstance(remote_resource, dict)
                             and remote_resource.get("detection") == resource.get("detection")
