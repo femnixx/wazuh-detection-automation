@@ -131,12 +131,17 @@ class ContentManager:
             except urllib.error.URLError:
                 return None
             hits = []
+            total = 0
             if isinstance(data, dict):
                 hits = (
                     data.get("hits", {}).get("hits", [])
                     if isinstance(data.get("hits"), dict)
                     else []
                 )
+                total = data.get("hits", {}).get("total", {})
+                if isinstance(total, dict):
+                    total = total.get("value", 0)
+            print(f"find_existing_rule: query={query} total={total} hits={len(hits)}", file=sys.stderr)
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
