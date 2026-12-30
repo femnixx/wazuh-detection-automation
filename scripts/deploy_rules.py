@@ -140,7 +140,19 @@ class ContentManager:
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
-            print(f"find_existing_rule: no hits for {title!r}: {data}", file=sys.stderr)
+            # Fallback: dump a sample document to discover the schema.
+        try:
+            req = urllib.request.Request(
+                f"{self.base_url}/*wazuh*rule*/_search",
+                data=json.dumps({"query": {"match_all": {}}, "size": 1}).encode(),
+                method="POST",
+                headers={"Content-Type": "application/json", "Authorization": _authorization()},
+            )
+            with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
+                sample = _parse_json(resp.read().decode())
+            print(f"find_existing_rule: sample doc: {sample}", file=sys.stderr)
+        except Exception as exc:  # noqa: BLE001
+            print(f"find_existing_rule: sample fetch failed: {exc}", file=sys.stderr)
         return None
 
     def call(
