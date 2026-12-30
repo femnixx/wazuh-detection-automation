@@ -114,7 +114,7 @@ class ContentManager:
             with urllib.request.urlopen(req, timeout=30, context=self.ssl_context) as resp:
                 idxs = _parse_json(resp.read().decode())
             names = [i.get("index") for i in idxs if isinstance(i, dict)]
-            print(f"find_existing_rule: indices={[n for n in names if 'rule' in str(n).lower() or 'draft' in str(n).lower()]}", file=sys.stderr)
+            print(f"find_existing_rule: all_indices={names}", file=sys.stderr)
         except Exception as exc:  # noqa: BLE001
             print(f"find_existing_rule: cat indices failed: {exc}", file=sys.stderr)
         for query in queries:
