@@ -4,17 +4,15 @@ level: high
 metadata:
     title: Process injection detection
     author: femnixx
-    description: Detects process injection instances using create_remote_thread
+    description: Detects suspicious DLLs loaded from user-writable or hijacked paths into sensitive processes (T1055.001).
 tags:
     - attack.t1055.001
     - attack.process_injection
     - attack.defense_evasion
 logsource:
     product: custom-windows-sysmon
-    category: create_remote_thread
 detection:
     selection_event:
-        event.dataset: 'sysmon'
         event.code: '7'
     selection_target:
         process.executable|endswith:
@@ -23,12 +21,17 @@ detection:
             - '\explorer.exe'
             - '\svchost.exe'
             - '\spoolsv.exe'
-    selection_unsigned:
-        dll.code_signature.valid: false
+    selection_suspicious_dll:
+        dll.name|contains:
+            - '\Users\'
+            - '\Temp\'
+            - '\AppData\'
+            - '\ProgramData\'
+            - '\WindowsCoreDeviceInfo.dll'
     filter_legitimate_dlls:
-        dll.path|startswith:
+        dll.name|startswith:
             - 'C:\Program Files\'
             - 'C:\Program Files (x86)\'
-    condition: selection_target and selection_event and selection_unsigned and not filter_legitimate_dlls
+    condition: selection_event and selection_target and selection_suspicious_dll and not filter_legitimate_dlls
 falsepositives:
-    - Legitimate administrative tools, accessibility software, and/or endpoint security agents injecting DLLs into user processes.
+    - Legitimate applications or updaters loading DLLs from AppData or ProgramData directories.
