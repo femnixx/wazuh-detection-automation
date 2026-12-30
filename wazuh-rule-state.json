@@ -13,7 +13,7 @@
     "rules/windows/process_injection_detection.yml": {
       "id": null,
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
-      "sha256": "ffdb4cc92088052ad4163c6e0d265badfa24024206af163372baa9757694c2ec"
+      "sha256": "ee2dd43bd3276a72b2269c8c998233f3cf59a3f9fc2aaf97566ee7280eec5bf6"
     }
   }
 }
