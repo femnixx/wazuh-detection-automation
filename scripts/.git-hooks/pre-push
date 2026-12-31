@@ -1,0 +1,19 @@
+#!/bin/sh
+# .git/hooks/pre-push
+# Runs the Wazuh 5.0 Sigma pre-push gate before allowing a git push.
+#
+# Install: cp scripts/.git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+# Or symlink: ln -s ../../scripts/.git-hooks/pre-push .git/hooks/pre-push
+
+set -e
+
+ROOT_DIR="$(git rev-parse --show-toplevel)"
+GATE_SCRIPT="$ROOT_DIR/scripts/pre_push_gate.py"
+
+if [ ! -f "$GATE_SCRIPT" ]; then
+    echo "pre-push hook: gate script not found at $GATE_SCRIPT, skipping."
+    exit 0
+fi
+
+echo "pre-push hook: running Sigma pre-deploy gate..."
+python3 "$GATE_SCRIPT" "$@"

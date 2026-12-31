@@ -21,11 +21,23 @@ detection:
             - '\ProgramData\'
             - '\Temp\'
             - '\Users\Public\'
+    selection_action:
+        process.command_line|contains:
+            - '/create'
+            - '-create'
+            - '/change'
+            - '-change'
+            - '/delete'
+            - '-delete'
+            - '/c'
+            - '/d'
+            - '-c'
+            - '-d'
     selection_parent:
         process.parent.executable|endswith:
             - '\powershell.exe'
             - '\cmd.exe'
             - '\mshta.exe'
-    condition: selection_id and selection_path and selection_parent
+    condition: selection_id and selection_path and selection_parent and selection_action
 falsepositives:
     - Legitimate processes used by windows to make updates
