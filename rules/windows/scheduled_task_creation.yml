@@ -9,7 +9,7 @@ logsource:
 level: high
 status: experimental
 detection:
-    selection_id: 
+    selection_id:
         event.code: '1'
         process.pe.original_file_name: 'schtasks.exe'
     selection_path:

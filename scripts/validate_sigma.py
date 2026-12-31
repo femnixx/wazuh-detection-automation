@@ -6,8 +6,30 @@ import yaml
 ALLOWED_LEVELS = {"informational", "low", "medium", "high", "critical"}
 REQUIRED_TOP_KEYS = {"id", "status", "level", "metadata", "tags", "logsource", "detection"}
 
+def strip_trailing_whitespace(path: str) -> bool:
+    """Remove trailing whitespace from every line in path. Returns True if changed."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError:
+        return False
+    cleaned = []
+    for line in lines:
+        if line.endswith("\n"):
+            cleaned.append(line[:-1].rstrip(" \t") + "\n")
+        else:
+            cleaned.append(line.rstrip(" \t"))
+    if cleaned == lines:
+        return False
+    with open(path, "w", encoding="utf-8") as f:
+        f.writelines(cleaned)
+    return True
+
+
 def validate_file(path: str) -> list[str]:
     errors = []
+    if strip_trailing_whitespace(path):
+        errors.append(f"Trailing whitespace removed")
     try:
         with open(path, "r", encoding="utf-8") as f:
             doc = yaml.safe_load(f)

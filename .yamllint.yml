@@ -1,7 +1,7 @@
 extends: default
 
 rules:
-    indentation: 
+    indentation:
         spaces: consistent
         indent-sequences: whatever
     line-length: disable
