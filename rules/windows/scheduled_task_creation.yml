@@ -5,7 +5,7 @@ tags:
 metadata:
     title: Suspicious scheduled task creation via script interpreter
     author: femnixx
-    description: detects powershell, cmd or mishta launching schtasks.exe to execute a file in a user-writable directory
+    description: detects powershell, cmd or mishta launching schtasks.exe to execute a file from a user-writable directory
 logsource:
     product: custom-windows-sysmon
     category: process_creation
