@@ -1,4 +1,7 @@
 id: d60a2cbf-d64a-42c3-9b72-14aea719da04
+tags: 
+    - attack.t1053.005
+    - attack.task_creation
 metadata:
     title: Suspicious scheduled task cration via script interpreter
     author: femnixx
