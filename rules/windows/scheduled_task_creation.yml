@@ -8,7 +8,7 @@ metadata:
     description: detects powershell, cmd or mishta launching schtasks.exe to execute file in user-writable directory
 logsource:
     product: custom-windows-sysmon
-    service: sysmon
+    category: process_creation
 level: high
 status: experimental
 detection:
