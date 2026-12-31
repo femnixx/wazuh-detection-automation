@@ -1,0 +1,28 @@
+id: d60a2cbf-d64a-42c3-9b72-14aea719da04
+metadata:
+    title: Suspicious scheduled task cration via script interpreter
+    author: femnixx
+    description: detects powershell, cmd or mishta launching schtasks.exe to execute file in user-writable directory
+logsource:
+    product: windows
+    service: custom-windows-sysmon
+level: high
+status: experimental
+detection:
+    selection_id: 
+        event.code: '1'
+        process.pe.original_file_name: 'schtasks.exe'
+    selection_path:
+        process.command_line|contains:
+            - '\AppData\'
+            - '\ProgramData\'
+            - '\Temp\'
+            - '\Users\Public\'
+    selection_parent:
+        process.parent.executable|endswith:
+            - '\powershell.exe'
+            - '\cmd.exe'
+            - '\mshta.exe'
+    condition: selection_id and selection_path and selection_parent
+falsepositives:
+    - Legitimate processes used by windows to make updates
