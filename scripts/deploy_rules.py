@@ -454,6 +454,7 @@ def main() -> int:
                                         if isinstance(meta, dict) and meta.get("title") == resource["metadata"]["title"]:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
+                        if not recovered:
                             raise ApiError(
                                 f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
                             )
@@ -509,6 +510,7 @@ def main() -> int:
                                         if isinstance(meta, dict) and meta.get("title") == resource["metadata"]["title"]:
                                             recovered = _RuleHit((item.get("id") or item.get("rule_id"), item))
                                             break
+                        if not recovered:
                             raise ApiError(
                                 f"POST /rules -> HTTP 409: could not recover existing rule for {rel}"
                             )
