@@ -11,14 +11,14 @@
       "sha256": "165d486ed1c0cab6f027c48ec656273f15073c67885b9f0cd106ec35dd14c4db"
     },
     "rules/windows/process_injection_detection.yml": {
-      "id": "039e34ac-2b36-444b-bea0-f3758fb3dbb2",
+      "id": "5a9806ac-2669-48b1-9f80-1d12874b2a9e",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
       "sha256": "7987e61bd27c2a91a4b8ebc52b275de6dc901d3224a60f8a2880147a15a76120"
     },
     "rules/windows/scheduled_task_creation.yml": {
-      "id": "bed9ae03-3190-459e-ac2e-9488820fa366",
+      "id": "0bf631e4-f06f-4c89-b9a8-180ef85f4d1b",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
-      "sha256": "35948f44541c6699d068f7ce4862bd6d459ba337bca2da17f9a91f82ba68b538"
+      "sha256": "b7400f2980f011856deae02e07856431eebe2121e86cf23f8a8d33495c537b95"
     }
   }
 }
