@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: "pip install --only-binary :all: -r requirements.txt"
 
+      - name: Check for trailing spaces
+        run: python scripts/check_trailing_spaces.py
+
       - name: Run yamllint on Sigma rules
         run: yamllint -c .yamllint.yml rules/
 
@@ -53,6 +56,9 @@ jobs:
 
       - name: Install dependencies
         run: "pip install --only-binary :all: -r requirements.txt"
+
+      - name: Check for trailing spaces
+        run: python scripts/check_trailing_spaces.py
 
       - name: Connect to Tailscale
         uses: tailscale/github-action@v3
