@@ -7,8 +7,8 @@ metadata:
     author: femnixx
     description: detects powershell, cmd or mishta launching schtasks.exe to execute file in user-writable directory
 logsource:
-    product: windows
-    service: custom-windows-sysmon
+    product: custom-windows-sysmon
+    service: sysmon
 level: high
 status: experimental
 detection:
