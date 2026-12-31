@@ -356,7 +356,7 @@ def get_changed_rules() -> list[Path]:
     rule_paths: list[Path] = []
     for rel in changed:
         p = Path(rel)
-        if p.suffix in RULES_SUFFIXES and str(p).startswith("rules/"):
+        if p.suffix in RULE_SUFFIXES and str(p).startswith("rules/"):
             rule_paths.append(p)
     return sorted(set(rule_paths))
 
