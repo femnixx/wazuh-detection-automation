@@ -3,7 +3,7 @@ tags:
     - attack.t1053.005
     - attack.task_creation
 metadata:
-    title: Suspicious scheduled task cration via script interpreter
+    title: Suspicious scheduled task creation via script interpreter
     author: femnixx
     description: detects powershell, cmd or mishta launching schtasks.exe to execute file in user-writable directory
 logsource:
