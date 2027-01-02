@@ -13,7 +13,7 @@ logsource:
     category: custom_windows_sysmon
 detection:
     selection_code:
-        event_code: 
+        event_code:
             - '1'
             - '3'
             - '22'
