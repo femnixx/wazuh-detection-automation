@@ -13,7 +13,7 @@ logsource:
     category: command_and_control
 detection:
     selection_code:
-        event_code:
+        event.code:
             - '1'
             - '3'
             - '22'
