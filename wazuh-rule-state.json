@@ -5,6 +5,11 @@
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
       "sha256": "81705ce4cca9c9c65a72fb67c0d72baac99734e67bd8b412f481503ec201a44a"
     },
+    "rules/windows/ingress_tool_transfer_t1105.yml": {
+      "id": "937c8a71-f847-447b-b8e2-b412a9b07d51",
+      "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
+      "sha256": "f8523be82f7c2b8ce2afe09b329469b7ab301b197460cf3f8cfdd4c30275f423"
+    },
     "rules/windows/lsass_comsvcs_minidump.yml": {
       "id": "d95a1b87-ada8-4f8b-ac3e-c7b6a311fede",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
