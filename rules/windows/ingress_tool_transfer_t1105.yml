@@ -9,8 +9,8 @@ tags:
     - attack.t1105
     - attack.command_and_control
 logsource:
-    product: windows
-    category: custom_windows_sysmon
+    product: custom-windows-sysmon
+    category: command_and_control
 detection:
     selection_code:
         event_code:
@@ -28,5 +28,6 @@ detection:
             - 'finger'
             - 'copy'
             - 'downloadString()'
+    condition: selection_code and selection_binary and selection_command_line
 falsepositives:
     - Normal action deployed by system administrators or scheduled tasks
