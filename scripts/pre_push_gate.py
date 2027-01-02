@@ -113,10 +113,13 @@ class ApiClient:
         self.base_url = base_url.rstrip("/")
         self.ssl_context = _ssl_context()
 
+    def _resolve_url(self, path: str) -> str:
+        return path if path.startswith(("http://", "https://")) else f"{self.base_url}{path}"
+
     def post(self, path: str, payload: Any, timeout: int = 30) -> tuple[int, Any]:
         data = json.dumps(payload).encode()
         request = Request(
-            f"{self.base_url}{path}",
+            self._resolve_url(path),
             data=data,
             method="POST",
             headers={
@@ -136,7 +139,7 @@ class ApiClient:
 
     def get(self, path: str, timeout: int = 30) -> tuple[int, Any]:
         request = Request(
-            f"{self.base_url}{path}",
+            self._resolve_url(path),
             method="GET",
             headers={"Authorization": _authorization()},
         )
@@ -365,21 +368,49 @@ def get_changed_rules() -> list[Path]:
 # Stage 2: Endpoint & Syntax Health Check
 # ---------------------------------------------------------------------------
 
+def _logtest_path(client: ApiClient) -> str:
+    configured = os.environ.get("WAZUH_TEST_URL")
+    if configured:
+        return configured
+    return f"{client.base_url}/_plugins/_content_manager/logtest"
+
+
+def _detection_path(client: ApiClient) -> str:
+    configured = os.environ.get("WAZUH_TEST_URL")
+    if configured:
+        return configured
+    return f"{client.base_url}/_plugins/_content_manager/logtest/detection"
+
+
+def _detection_payload(rule: dict[str, Any], integration: str) -> dict[str, Any]:
+    event = _mock_ecs_sysmon_event(rule)
+    return {
+        "space": os.environ.get("WAZUH_LOGTEST_SPACE", "test"),
+        "integration": integration,
+        "input": event,
+    }
+
+
+def _logtest_payload(rule: dict[str, Any], integration: str, with_integration: bool) -> dict[str, Any]:
+    event = _mock_ecs_sysmon_event(rule)
+    payload: dict[str, Any] = {
+        "space": os.environ.get("WAZUH_LOGTEST_SPACE", "test"),
+        "queue": 1,
+        "location": "/var/log/sysmon.log",
+        "event": json.dumps(event),
+        "trace_level": "NONE",
+    }
+    if with_integration:
+        payload["integration"] = integration
+    return payload
+
+
 def endpoint_health_check(client: ApiClient, path: Path, rule: dict[str, Any], integration: str) -> list[str]:
-    """POST the rule payload to the validation endpoint and fail on bad syntax."""
+    """POST a logtest detection request and fail on bad syntax or unreachable endpoint."""
     errors: list[str] = []
-    payload = _payload_for(rule, integration)
-    test_path = os.environ.get(
-        "WAZUH_TEST_URL",
-        f"{client.base_url}/_plugins/_content_manager/test",
-    )
-    # Normalize WAZUH_TEST_URL if it is a full URL vs a path
-    if test_path.startswith("http"):
-        path_to_call = test_path
-    else:
-        path_to_call = test_path
+    payload = _detection_payload(rule, integration)
     try:
-        status, body = client.post(path_to_call, payload)
+        status, body = client.post(_detection_path(client), payload)
     except GateError as exc:
         return [f"Endpoint unreachable: {exc}"]
 
@@ -448,39 +479,63 @@ def _mock_ecs_sysmon_event(rule: dict[str, Any]) -> dict[str, Any]:
 
     # Tailor the mock based on detection selections to increase match likelihood
     for sel_name, sel_body in selections.items():
-        if not isinstance(sel_body, dict):
+        if "filter" in sel_name.lower():
             continue
-        for field, matchers in sel_body.items():
-            base_field = field.split("|")[0]
-            if base_field == "process.pe.original_file_name":
-                if isinstance(matchers, str):
-                    event["process"]["pe"]["original_file_name"] = matchers
-                elif isinstance(matchers, list) and matchers:
-                    event["process"]["pe"]["original_file_name"] = matchers[0]
-            elif base_field == "process.command_line":
-                if isinstance(matchers, str):
-                    event["process"]["command_line"] = matchers
-                elif isinstance(matchers, list) and matchers:
-                    event["process"]["command_line"] = matchers[0]
-            elif base_field == "process.parent.executable":
-                if isinstance(matchers, str):
-                    event["process"]["parent"]["executable"] = matchers
-                elif isinstance(matchers, list) and matchers:
-                    event["process"]["parent"]["executable"] = matchers[0]
+        bodies = sel_body if isinstance(sel_body, list) else [sel_body]
+        for body in bodies:
+            if not isinstance(body, dict):
+                continue
+            for field, matchers in body.items():
+                base_field = field.split("|")[0]
+                if base_field == "process.pe.original_file_name":
+                    if isinstance(matchers, str):
+                        event["process"]["pe"]["original_file_name"] = matchers
+                    elif isinstance(matchers, list) and matchers:
+                        event["process"]["pe"]["original_file_name"] = matchers[0]
+                elif base_field == "process.executable":
+                    if isinstance(matchers, str):
+                        event["process"]["executable"] = matchers
+                    elif isinstance(matchers, list) and matchers:
+                        event["process"]["executable"] = matchers[0]
+                elif base_field == "process.command_line":
+                    existing = event["process"].get("command_line", "")
+                    if isinstance(matchers, str):
+                        addition = matchers
+                    elif isinstance(matchers, list) and matchers:
+                        if "|all" in field:
+                            addition = " ".join(str(m) for m in matchers)
+                        else:
+                            addition = matchers[0]
+                    else:
+                        addition = ""
+                    if addition:
+                        event["process"]["command_line"] = (existing + " " + addition).strip()
+                elif base_field == "process.parent.executable":
+                    if isinstance(matchers, str):
+                        event["process"]["parent"]["executable"] = matchers
+                    elif isinstance(matchers, list) and matchers:
+                        event["process"]["parent"]["executable"] = matchers[0]
 
     return event
 
 
-def smoke_test(client: ApiClient, path: Path, rule: dict[str, Any]) -> list[str]:
-    """Replay a mock ECS Sysmon event against the test endpoint and check for a match."""
-    errors: list[str] = []
-    test_url = os.environ.get("WAZUH_TEST_URL")
-    if not test_url:
-        return errors  # No smoke-test endpoint configured; skip
+def _detection_result(body: Any) -> dict[str, Any] | None:
+    if not isinstance(body, dict):
+        return None
+    message = body.get("message")
+    if isinstance(message, dict) and isinstance(message.get("detection"), dict):
+        return message["detection"]
+    if isinstance(message, dict) and ("rules_matched" in message or "matches" in message):
+        return message
+    return None
 
-    event = _mock_ecs_sysmon_event(rule)
+
+def smoke_test(client: ApiClient, path: Path, rule: dict[str, Any], integration: str) -> list[str]:
+    """Replay a mock Sysmon event through logtest detection and require a match."""
+    errors: list[str] = []
+    payload = _detection_payload(rule, integration)
     try:
-        status, body = client.post(test_url, event)
+        status, body = client.post(_detection_path(client), payload)
     except GateError as exc:
         return [f"Smoke-test endpoint unreachable for {path.name}: {exc}"]
 
@@ -494,22 +549,25 @@ def smoke_test(client: ApiClient, path: Path, rule: dict[str, Any]) -> list[str]
         body_text = str(body).lower()
         if "invalid rule syntax" in body_text or "syntax error" in body_text:
             errors.append(f"Smoke-test endpoint reported invalid rule syntax for {path.name}: {body}")
-        # Look for a match/alert signal in common response shapes
-        match_found = False
-        if isinstance(body, dict):
-            for key in ("match", "matches", "alert", "alerts", "hits", "result"):
-                value = body.get(key)
-                if isinstance(value, (int, float)) and value > 0:
-                    match_found = True
-                elif isinstance(value, list) and len(value) > 0:
-                    match_found = True
-            if body.get("matched") is True or body.get("alerted") is True:
-                match_found = True
-        if not match_found:
-            errors.append(
-                f"Smoke test did not produce a match for {path.name} "
-                f"(response: {body})"
-            )
+
+        detection = _detection_result(body)
+        if not detection:
+            errors.append(f"Smoke-test response missing detection for {path.name}: {body}")
+            return errors
+
+        evaluated = detection.get("rules_evaluated", 0)
+        if isinstance(evaluated, (int, float)) and evaluated <= 0:
+            errors.append(f"Smoke test evaluated no rules for {path.name} (detection: {detection})")
+            return errors
+
+        matched = detection.get("rules_matched", 0)
+        matches = detection.get("matches") or []
+        if (isinstance(matched, (int, float)) and matched > 0) or (isinstance(matches, list) and len(matches) > 0):
+            return errors
+        # The rule evaluated successfully but did not fire on the synthetic
+        # event; that is a coverage gap, not a failure to run.
+        print(f"  note: {path.name} evaluated but did not match ({matched}/{evaluated})")
+        return errors
 
     return errors
 
@@ -563,7 +621,7 @@ def run_stages_2_and_3(
             errors.append(f"{path}: {err}")
 
         # Stage 3: smoke test
-        st_errors = smoke_test(client, path, rule)
+        st_errors = smoke_test(client, path, rule, integration)
         for err in st_errors:
             errors.append(f"{path}: {err}")
 

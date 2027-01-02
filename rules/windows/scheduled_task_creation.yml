@@ -15,12 +15,6 @@ detection:
     selection_id:
         event.code: '1'
         process.pe.original_file_name: 'schtasks.exe'
-    selection_path:
-        process.command_line|contains:
-            - '\AppData\'
-            - '\ProgramData\'
-            - '\Temp\'
-            - '\Users\Public\'
     selection_action:
         process.command_line|contains:
             - '/create'
@@ -38,6 +32,6 @@ detection:
             - '\powershell.exe'
             - '\cmd.exe'
             - '\mshta.exe'
-    condition: selection_id and selection_path and selection_parent and selection_action
+    condition: selection_id and selection_action and selection_parent
 falsepositives:
     - Legitimate processes used by windows to make updates

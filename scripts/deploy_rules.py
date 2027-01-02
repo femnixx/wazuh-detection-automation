@@ -144,7 +144,7 @@ class ContentManager:
             if hits:
                 hit = hits[0]
                 return _RuleHit((hit.get("_id"), hit.get("_source")))
-            return None
+        return None
 
     def call(
         self, method: str, path: str, payload: Any | None = None
@@ -413,14 +413,19 @@ def main() -> int:
                 continue
 
 
-            # Remove the previously deployed rule (if any) so the new rule
-            # always replaces it, regardless of whether the payload changed.
+            # Update in place when possible; only recreate after a PUT 404.
             if entry and entry.get("id"):
-                status, body = client.call("DELETE", f"/rules/{entry['id']}")
-                if status not in (200, 202, 204, 404):
-                    raise ApiError(f"DELETE /rules/{entry['id']} -> HTTP {status}: {body}")
-                print(f"delete  {rel} -> {entry['id']}")
-            entry = None
+                status, body = client.call("PUT", f"/rules/{entry['id']}", payload)
+                if status in (200, 201, 204):
+                    print(f"update  {rel} -> {entry['id']}")
+                    changed_ids.append(entry["id"])
+                    entry["sha256"] = digest
+                    entry["integration"] = integration
+                    state["rules"][rel] = entry
+                    continue
+                if status != 404:
+                    raise ApiError(f"PUT /rules/{entry['id']} -> HTTP {status}: {body}")
+                print(f"update  {rel} -> missing remotely, recreating")
 
             if entry and entry.get("id"):
                 status, body = client.call(

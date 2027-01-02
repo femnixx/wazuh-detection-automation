@@ -1,24 +1,24 @@
 {
   "rules": {
     "rules/windows/certutil_download.yml": {
-      "id": null,
+      "id": "7a316ea9-6305-41f7-ac1b-bc01597ae990",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
       "sha256": "81705ce4cca9c9c65a72fb67c0d72baac99734e67bd8b412f481503ec201a44a"
     },
     "rules/windows/lsass_comsvcs_minidump.yml": {
-      "id": null,
+      "id": "d95a1b87-ada8-4f8b-ac3e-c7b6a311fede",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
       "sha256": "165d486ed1c0cab6f027c48ec656273f15073c67885b9f0cd106ec35dd14c4db"
     },
     "rules/windows/process_injection_detection.yml": {
-      "id": "086246db-5273-44c0-80e2-ce8cdcf4ca5e",
+      "id": "2fa61458-d37d-4899-ae66-00d1e7f88bdd",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
       "sha256": "7987e61bd27c2a91a4b8ebc52b275de6dc901d3224a60f8a2880147a15a76120"
     },
     "rules/windows/scheduled_task_creation.yml": {
-      "id": "9da998dd-b2d1-40c6-b0ae-e5468ac336c4",
+      "id": "9537e652-7717-4214-9110-5a964522549f",
       "integration": "878fbe48-3b4c-4f89-b82a-3db33c9385f2",
-      "sha256": "ac1b80238833344d0acec8e0ac95d9cd9fb1c80a29bad3a143b895f07ab5c3e3"
+      "sha256": "a505282e0b13c7667cdcc19e00d7e0cafea9f702bb01e41f7a0227e7131cf560"
     }
   }
 }
